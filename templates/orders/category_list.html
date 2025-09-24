@@ -1,0 +1,94 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}カテゴリ管理 - 管理画面{% endblock %}
+{% block page_title %}カテゴリ管理{% endblock %}
+
+{% block content %}
+<!-- Action Bar -->
+<div class="flex justify-between items-center mb-4">
+    <div class="flex gap-4">
+        <a href="{% url 'orders:item_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i>
+            メニュー管理に戻る
+        </a>
+    </div>
+</div>
+
+<!-- Add Category Form -->
+<div class="content-card mb-4">
+    <div class="card-header">
+        <h3 class="card-title">新規カテゴリ追加</h3>
+    </div>
+    <div class="card-body">
+        <form method="post" action="{% url 'orders:category_add' %}" class="flex gap-4 items-center">
+            {% csrf_token %}
+            <div class="flex-1">
+                {{ form.name }}
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-plus"></i>
+                追加
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Categories Table -->
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">カテゴリ一覧</h3>
+        <div class="text-sm text-gray-500">
+            {{ categories|length }}件のカテゴリ
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>カテゴリ名</th>
+                        <th>商品数</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in categories %}
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600; color: #2d3748;">{{ c.name }}</div>
+                        </td>
+                        <td>
+                            <span class="badge info">{{ c.items.count }}件</span>
+                        </td>
+                        <td>
+                            <div class="flex gap-2">
+                                <a href="{% url 'orders:category_edit' c.id %}" class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">
+                                    <i class="fas fa-edit"></i>
+                                    編集
+                                </a>
+                                <form method="post" action="{% url 'orders:category_delete' c.id %}" 
+                                      onsubmit="return confirm('このカテゴリを削除してもよろしいですか？関連する商品がある場合は削除できません。')" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn" style="background: #fed7d7; color: #742a2a; border-color: #fed7d7; font-size: 0.75rem; padding: 0.25rem 0.5rem;">
+                                        <i class="fas fa-trash"></i>
+                                        削除
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center" style="padding: 3rem; color: #718096;">
+                            <i class="fas fa-tags" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                            <div>カテゴリがまだ登録されていません。</div>
+                            <div style="margin-top: 0.5rem; font-size: 0.875rem;">上部のフォームから最初のカテゴリを追加してください。</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

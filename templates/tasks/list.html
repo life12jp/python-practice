@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TODO App</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <style>
+/* --- 基本設定 --- */
+:root {
+  --primary-color: #6200ee;
+  --primary-variant-color: #3700b3;
+  --secondary-color: #03dac6;
+  --background-color: #f5f5f5;
+  --surface-color: #ffffff;
+  --on-primary-color: #ffffff;
+  --on-surface-color: #000000;
+  --text-secondary-color: #6c757d;
+  --danger-color: #b00020;
+  --shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Roboto', sans-serif; background-color: var(--background-color); color: var(--on-surface-color); line-height: 1.6; }
+.container { max-width: 700px; margin: 2rem auto; padding: 1rem; }
+header h1 { font-size: 2.5rem; font-weight: 700; text-align: center; margin-bottom: 2rem; color: var(--primary-variant-color); }
+
+/* --- カード --- */
+.card { background-color: var(--surface-color); border-radius: 8px; box-shadow: var(--shadow); padding: 1.5rem; margin-bottom: 1.5rem; transition: box-shadow 0.3s ease; }
+.card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+/* --- 追加フォーム --- */
+.add-task-card { position: relative; overflow: visible; }
+.add-task-form .form-group { margin-bottom: 1rem; }
+.add-task-form .form-group-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.add-task-form .form-group-row .form-group { flex: 1; }
+.add-task-form label { display: block; font-size: 0.8rem; color: var(--text-secondary-color); margin-bottom: 0.25rem; }
+.add-task-form input[type="text"], .add-task-form input[type="date"] { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; transition: border-color 0.3s, box-shadow 0.3s; }
+.add-task-form input:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 2px rgba(98, 0, 238, 0.2); }
+.add-task-form input::placeholder { color: #aaa; }
+.add-task-form .title-group input { font-size: 1.2rem; font-weight: 500; border: none; border-bottom: 1px solid #ccc; border-radius: 0; padding: 0.5rem 0; }
+.add-task-form .title-group input:focus { box-shadow: none; border-bottom: 2px solid var(--primary-color); }
+.fab { position: absolute; right: -20px; top: 50%; transform: translateY(-50%); width: 56px; height: 56px; border-radius: 50%; background-color: var(--primary-color); color: var(--on-primary-color); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(0,0,0,0.2); transition: background-color 0.3s, transform 0.2s; }
+.fab:hover { background-color: var(--primary-variant-color); transform: translateY(-50%) scale(1.05); }
+.fab:active { transform: translateY(-50%) scale(0.95); }
+
+/* --- リスト --- */
+.task-list { list-style: none; }
+.task-item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.task-content { display: flex; align-items: center; gap: 1rem; flex: 1; }
+.task-details { display: flex; flex-direction: column; }
+.task-details strong { font-size: 1.1rem; font-weight: 500; }
+.due-date { color: var(--text-secondary-color); font-size: 0.85rem; display: flex; align-items: center; gap: 0.25rem; }
+.due-date .material-icons { font-size: 1rem; }
+.task-item.done { opacity: 0.6; }
+.task-item.done strong { text-decoration: line-through; }
+
+/* --- アイコンボタン --- */
+.checkbox-button, .icon-button { background: none; border: none; cursor: pointer; padding: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-secondary-color); transition: background-color 0.3s; text-decoration: none; }
+.checkbox-button:hover, .icon-button:hover { background-color: rgba(0,0,0,0.05); }
+.checkbox-button .material-icons { color: var(--primary-color); }
+.delete-button:hover { color: var(--danger-color); }
+.toggle-form { display: inline-block; }
+
+.empty-message { text-align: center; color: var(--text-secondary-color); padding: 3rem 1rem; border: 2px dashed #ddd; }
+
+/* --- スマホ --- */
+@media (max-width: 600px) {
+  .container { margin: 1rem auto; }
+  header h1 { font-size: 2rem; }
+  .card { padding: 1rem; }
+  .add-task-form .form-group-row { flex-direction: column; gap: 1rem; }
+  .fab { position: static; transform: none; width: 100%; margin-top: 1rem; height: 48px; }
+  .task-item { flex-direction: column; align-items: flex-start; }
+  .task-actions { margin-top: 0.5rem; align-self: flex-end; }
+}
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>TODO</h1>
+    </header>
+
+    <main>
+      <div class="card add-task-card">
+        <form method="post" action="{% url 'tasks:add' %}" class="add-task-form">
+          {% csrf_token %}
+          <div class="form-group title-group">
+            <input type="text" id="title" name="title" placeholder="新しいタスクを追加" required>
+          </div>
+          <div class="form-group-row">
+            <div class="form-group">
+              <label for="due_date">期限</label>
+              <input type="date" id="due_date" name="due_date">
+            </div>
+            <div class="form-group">
+              <label for="note">メモ</label>
+              <input type="text" id="note" name="note" placeholder="詳細メモ">
+            </div>
+          </div>
+          <button type="submit" class="fab">
+            <i class="material-icons">add</i>
+          </button>
+        </form>
+      </div>
+
+      <ul class="task-list">
+        {% for t in tasks %}
+        <li class="card task-item {% if t.done %}done{% endif %}">
+          <div class="task-content">
+            <form method="post" action="{% url 'tasks:toggle' t.id %}" class="toggle-form">
+              {% csrf_token %}
+              <button type="submit" class="checkbox-button">
+                <i class="material-icons">
+                  {% if t.done %}check_box{% else %}check_box_outline_blank{% endif %}
+                </i>
+              </button>
+            </form>
+
+            <div class="task-details">
+              <strong>{{ t.title }}</strong>
+              {% if t.due_date %}
+                <small class="due-date">
+                  <i class="material-icons">event</i>
+                  期限: {{ t.due_date|date:"Y/m/d" }}
+                </small>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="task-actions">
+            <a href="{% url 'tasks:edit' t.id %}" class="icon-button">
+              <i class="material-icons">edit</i>
+            </a>
+
+            <!-- ★ 削除は SweetAlert2 で確認してから送信 -->
+            <form method="post"
+                  action="{% url 'tasks:delete' t.id %}"
+                  class="delete-form"
+                  data-title="{{ t.title|escapejs }}"
+                  style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="icon-button delete-button">
+                <i class="material-icons">delete</i>
+              </button>
+            </form>
+          </div>
+        </li>
+        {% empty %}
+        <li class="card empty-message">
+          <p>🎉 タスクはありません。最初のタスクを追加してみましょう！</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </main>
+  </div>
+
+  <!-- SweetAlert2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    // 削除フォームをフックして確認ダイアログを出す
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('form.delete-form').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault(); // いったん止める
+          const title = form.dataset.title || 'このタスク';
+          Swal.fire({
+            title: '削除しますか？',
+            html: `「<b>${title}</b>」を削除します。<br>この操作は取り消せません。`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'はい、削除する',
+            cancelButtonText: 'キャンセル',
+            confirmButtonColor: '#d33',
+            focusCancel: true
+          }).then((result) => {
+            if (result.isConfirmed) {
+              form.submit(); // 確認OKなら本当に送信
+            }
+          });
+        });
+      });
+    });
+  </script>
+</body>
+</html>

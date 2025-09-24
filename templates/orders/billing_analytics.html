@@ -1,0 +1,571 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}売上分析 - 管理画面{% endblock %}
+{% block page_title %}売上分析{% endblock %}
+
+{% block extra_css %}
+<style>
+.chart-container {
+    height: 400px;
+    position: relative;
+}
+
+.chart-container canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.filter-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.form-group label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+}
+
+.form-control {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+}
+
+.quick-buttons {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.quick-btn {
+    padding: 0.25rem 0.75rem;
+    background: #f7fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.quick-btn:hover {
+    background: #edf2f7;
+    border-color: #cbd5e0;
+}
+
+.summary-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.summary-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 0.75rem;
+    text-align: center;
+}
+
+.summary-card.revenue {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+.summary-card.orders {
+    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+}
+
+.summary-card.average {
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    color: #2d3748;
+}
+
+.summary-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.summary-label {
+    font-size: 0.875rem;
+    opacity: 0.9;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Filter Controls -->
+<div class="content-card mb-4">
+    <div class="card-header">
+        <h3 class="card-title">分析条件</h3>
+        <button id="exportCsv" class="btn btn-secondary">
+            <i class="fas fa-download"></i>
+            CSV出力
+        </button>
+    </div>
+    <div class="card-body">
+        <form method="get" class="filter-form" id="filterForm">
+            <div class="form-group">
+                <label>集計軸</label>
+                <select name="group" class="form-control">
+                    <option value="day" {% if group == 'day' %}selected{% endif %}>日別</option>
+                    <option value="month" {% if group == 'month' %}selected{% endif %}>月別</option>
+                    <option value="seat" {% if group == 'seat' %}selected{% endif %}>席別</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>期間（開始）</label>
+                <input type="date" name="from" id="from" value="{{ from|date:'Y-m-d' }}" class="form-control">
+                <div class="quick-buttons">
+                    <button type="button" class="quick-btn" data-days="7">7日間</button>
+                    <button type="button" class="quick-btn" data-days="30">30日間</button>
+                    <button type="button" class="quick-btn" data-days="90">90日間</button>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>期間（終了）</label>
+                <input type="date" name="to" id="to" value="{{ to|date:'Y-m-d' }}" class="form-control">
+            </div>
+            
+            <div class="form-group">
+                <label>席フィルタ</label>
+                <select name="seat" class="form-control">
+                    <option value="">すべての席</option>
+                    {% for t in seats %}
+                    <option value="{{ t }}" {% if t == seat %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <div class="flex gap-2">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="fas fa-chart-bar"></i>
+                        分析実行
+                    </button>
+                    <a href="?" class="btn btn-secondary">
+                        <i class="fas fa-undo"></i>
+                        リセット
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="summary-stats">
+    <div class="summary-card revenue">
+        <div class="summary-value">¥{{ total_sum }}</div>
+        <div class="summary-label">総売上</div>
+    </div>
+    <div class="summary-card orders">
+        <div class="summary-value">{{ rows|length }}</div>
+        <div class="summary-label">{{ group }}データ数</div>
+    </div>
+    <div class="summary-card average">
+        <div class="summary-value">
+            {% if rows %}¥{{ average_sum|floatformat:0 }}{% else %}¥0{% endif %}
+        </div>
+        <div class="summary-label">平均売上</div>
+    </div>
+</div>
+
+<!-- Chart and Data -->
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+    <!-- Main Chart -->
+    <div class="content-card">
+        <div class="card-header">
+            <h3 class="card-title">{{ header }}</h3>
+            <button id="toggleTable" class="btn btn-secondary">
+                <i class="fas fa-table"></i>
+                データテーブル表示
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="billingChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Summary Panel -->
+    <div class="content-card">
+        <div class="card-header">
+            <h3 class="card-title">分析情報</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <div>
+                    <div style="font-size: 0.875rem; color: #718096; margin-bottom: 0.25rem;">分析期間</div>
+                    <div style="font-weight: 600;">{{ from|date:'Y-m-d' }} ～ {{ to|date:'Y-m-d' }}</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.875rem; color: #718096; margin-bottom: 0.25rem;">集計軸</div>
+                    <div style="font-weight: 600;">{{ group }}</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.875rem; color: #718096; margin-bottom: 0.25rem;">席フィルタ</div>
+                    <div style="font-weight: 600;">{% if seat %}{{ seat }}{% else %}すべて{% endif %}</div>
+                </div>
+                <div style="margin-top: 2rem;">
+                    <a href="{% url 'orders:billing_history' %}" class="btn btn-secondary" style="width: 100%; justify-content: center;">
+                        <i class="fas fa-history"></i>
+                        会計履歴を見る
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Table (Hidden by default) -->
+<div class="content-card" id="dataTableCard" style="display: none;">
+    <div class="card-header">
+        <h3 class="card-title">詳細データ</h3>
+    </div>
+    <div class="card-body">
+        <div class="table-container">
+            <table class="table" id="dataTable">
+                <thead>
+                    <tr>
+                        <th>{{ group }}キー</th>
+                        <th style="text-align: right;">合計金額</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td>{{ r.key }}</td>
+                        <td style="text-align: right; font-weight: 600;">¥{{ r.sum }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" class="text-center" style="padding: 3rem; color: #718096;">
+                            <i class="fas fa-chart-line" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                            <div>分析データがありません。</div>
+                            <div style="font-size: 0.875rem; margin-top: 0.5rem;">期間や条件を変更してお試しください。</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr style="background: #f7fafc; font-weight: 600;">
+                        <td>合計</td>
+                        <td style="text-align: right;">¥{{ total_sum }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Seat Comparison Chart -->
+{% if seat_sums %}
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">席別売上比較</h3>
+    </div>
+    <div class="card-body">
+        <div class="chart-container" style="height: 300px;">
+            <canvas id="seatChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Hidden data for JavaScript -->
+<table id="seatData" style="display:none">
+    <tbody>
+        {% for s in seat_sums %}
+        <tr><td>{{ s.table_no }}</td><td>{{ s.sum_amount }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Parse table data for chart
+function parseTableData(){
+    const trs = Array.from(document.querySelectorAll('#dataTable tbody tr'));
+    const parsed = trs.map(tr=>{
+        const tds = tr.querySelectorAll('td');
+        if(tds.length < 2) return null;
+        const key = tds[0].innerText.trim();
+        const sum = Number(tds[1].innerText.replace(/[^0-9.-]+/g,'')) || 0;
+        return {key, sum};
+    }).filter(Boolean);
+    return parsed;
+}
+
+// Create main chart
+let parsedRows = parseTableData();
+let labels = parsedRows.map(r=>r.key);
+let data = parsedRows.map(r=>r.sum);
+
+let canvas = document.getElementById('billingChart');
+if (canvas && labels.length > 0) {
+    const ctx = canvas.getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '合計金額(¥)',
+                data: data,
+                backgroundColor: 'rgba(66, 153, 225, 0.8)',
+                borderColor: 'rgba(66, 153, 225, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '¥' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Seat comparison chart
+function parseSeatData(){
+    const trs = Array.from(document.querySelectorAll('#seatData tbody tr'));
+    return trs.map(tr=>{
+        const tds = tr.querySelectorAll('td');
+        return {key: tds[0].innerText.trim(), sum: Number(tds[1].innerText.trim()) || 0};
+    });
+}
+
+let seatRows = parseSeatData();
+if (seatRows.length){
+    const labelsS = seatRows.map(r=>r.key);
+    const dataS = seatRows.map(r=>r.sum);
+    const canvasS = document.getElementById('seatChart');
+    if (canvasS){
+        const ctxS = canvasS.getContext('2d');
+        new Chart(ctxS,{
+            type: 'bar',
+            data:{
+                labels: labelsS, 
+                datasets:[{
+                    label:'席別合計(¥)', 
+                    data: dataS, 
+                    backgroundColor: 'rgba(72, 187, 120, 0.8)',
+                    borderColor: 'rgba(72, 187, 120, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options:{
+                indexAxis: 'y', 
+                responsive:true, 
+                maintainAspectRatio:false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales:{
+                    x:{
+                        beginAtZero: true,
+                        ticks:{
+                            callback: function(value) {
+                                return '¥' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+}
+
+// Event listeners
+document.getElementById('toggleTable')?.addEventListener('click', function() {
+    const table = document.getElementById('dataTableCard');
+    const button = this;
+    if(table.style.display === 'none') {
+        table.style.display = 'block';
+        button.innerHTML = '<i class="fas fa-chart-bar"></i> チャートのみ表示';
+    } else {
+        table.style.display = 'none';
+        button.innerHTML = '<i class="fas fa-table"></i> データテーブル表示';
+    }
+});
+
+// Quick date buttons
+document.querySelectorAll('[data-days]').forEach(btn=>btn.addEventListener('click',()=>{
+    const days = parseInt(btn.getAttribute('data-days'));
+    const to = new Date();
+    const from = new Date(); 
+    from.setDate(to.getDate() - (days - 1));
+    const fmt = d=>d.toISOString().slice(0,10);
+    document.getElementById('from').value = fmt(from);
+    document.getElementById('to').value = fmt(to);
+}));
+
+// CSV export
+document.getElementById('exportCsv')?.addEventListener('click',()=>{
+    const rows = parseTableData();
+    if(rows.length===0){ 
+        alert('エクスポートするデータがありません'); 
+        return;
+    }
+    const csvLines = ['キー,合計金額', ...rows.map(r=>`"${r.key}",${r.sum}`)];
+    const csv = csvLines.join('\n');
+    const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); 
+    a.href=url; 
+    a.download='billing_analytics.csv'; 
+    document.body.appendChild(a); 
+    a.click(); 
+    a.remove(); 
+    URL.revokeObjectURL(url);
+});
+</script>
+{% endblock %}
+				</table>
+			</div>
+
+			<div class="card" style="padding:12px">
+				<h3 style="margin-top:0">サマリー</h3>
+				<p class="small">期間: <strong>{{ from|date:'Y-m-d' }} ～ {{ to|date:'Y-m-d' }}</strong></p>
+				<p class="small">集計軸: <strong>{{ group }}</strong></p>
+				<p class="small">席フィルタ: <strong>{% if seat %}{{ seat }}{% else %}すべて{% endif %}</strong></p>
+
+				<div style="margin-top:12px">
+					<button id="toggleTable" class="ghost" type="button">テーブルを折りたたむ</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+		<!-- 隠し: 席別データ（Chart.js 用） -->
+		<table id="seatData" style="display:none">
+			<tbody>
+				{% for s in seat_sums %}
+				<tr><td>{{ s.table_no }}</td><td>{{ s.sum_amount }}</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+
+		<!-- 席別比較チャート（ページ下部） -->
+		<div class="wrap" style="margin-top:12px">
+			<div class="card">
+				<h2 style="margin-top:0">席別比較</h2>
+				<div class="chart-box" style="height:280px">
+					<canvas id="seatChart" style="width:100%;height:100%"></canvas>
+				</div>
+			</div>
+		</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Build data arrays by reading the rendered table — avoids embedding template tags inside JS
+function parseTableData(){
+	const trs = Array.from(document.querySelectorAll('#dataTable tbody tr'));
+	const parsed = trs.map(tr=>{
+		const tds = tr.querySelectorAll('td');
+		if(tds.length < 2) return null;
+		const key = tds[0].innerText.trim();
+		const sum = Number(tds[1].innerText.replace(/[^0-9.-]+/g,'')) || 0;
+		return {key, sum};
+	}).filter(Boolean);
+	return parsed;
+}
+
+// Chart creation section removed - duplicated code
+if (canvas) {
+	const ctx = canvas.getContext('2d');
+	new Chart(ctx, {
+		type: 'bar',
+		data: {
+			labels: labels,
+			datasets: [{ label: '合計金額(¥)', data: data, backgroundColor: 'rgba(37,99,235,0.8)' }]
+		},
+		options: {
+			responsive: true,
+			maintainAspectRatio: false,
+			scales: {
+				y: {
+					ticks: {
+						callback: function (val) { return '¥' + val; }
+					}
+				}
+			}
+		}
+	});
+}
+
+// CSV export
+document.getElementById('exportCsv')?.addEventListener('click',()=>{
+	const rows = parseTableData();
+	if(rows.length===0){ alert('エクスポートするデータがありません'); return }
+	const csvLines = ['キー,合計金額', ...rows.map(r=>`"${r.key}",${r.sum}`)];
+	const csv = csvLines.join('\n');
+	const blob = new Blob([csv],{type:'text/csv'});
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement('a'); a.href=url; a.download='billing.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+// Quick date presets
+document.querySelectorAll('[data-days]').forEach(btn=>btn.addEventListener('click',()=>{
+	const days = parseInt(btn.getAttribute('data-days'));
+	const to = new Date();
+	const from = new Date(); from.setDate(to.getDate()- (days-1));
+	const fmt = d=>d.toISOString().slice(0,10);
+	document.getElementById('from').value = fmt(from);
+	document.getElementById('to').value = fmt(to);
+}));
+
+// Toggle table visibility
+document.getElementById('toggleTable')?.addEventListener('click',()=>{
+	const table = document.getElementById('dataTable');
+	if(table.style.display==='none'){table.style.display='table';document.getElementById('toggleTable').innerText='テーブルを折りたたむ'}
+	else{table.style.display='none';document.getElementById('toggleTable').innerText='テーブルを表示'}
+});
+
+// Seat comparison chart
+function parseSeatData(){
+	const trs = Array.from(document.querySelectorAll('#seatData tbody tr'));
+	return trs.map(tr=>{
+		const tds = tr.querySelectorAll('td');
+		return {key: tds[0].innerText.trim(), sum: Number(tds[1].innerText.trim()) || 0};
+	});
+}
+
+// Seat chart section removed - duplicated code
+</script>
+
+<div style="max-width:1100px;margin:12px auto;padding:0 16px;color:#374151">
+	<a class="btn" href="{% url 'orders:dashboard' %}">← ダッシュボードへ戻る</a>
+</div>

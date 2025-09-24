@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta c            --md-success: #10b981;
+            --md-success-container: #d1fae5;
+            --md-on-success: #ffffff;set="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}管理画面{% endblock %}</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <l        .stat-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--md-primary), var(--md-secondary));
+        }
+
+        .stat-header {://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Material Design 3 Colors - Clean White with Green Accents */
+            --md-primary: #059669;
+            --md-primary-container: #ccfbf1;
+            --md-on-primary: #ffffff;
+            --md-on-primary-container: #022c22;
+            
+            --md-secondary: #0d9488;
+            --md-secondary-container: #a7f3d0;
+            --md-on-secondary: #ffffff;
+            --md-on-secondary-container: #042f2e;
+            
+            --md-tertiary: #06b6d4;
+            --md-tertiary-container: #cffafe;
+            --md-on-tertiary: #ffffff;
+            --md-on-tertiary-container: #083344;
+            
+            --md-surface: #ffffff;
+            --md-surface-variant: #f8fafc;
+            --md-surface-container: #ffffff;
+            --md-surface-container-low: #ffffff;
+            --md-surface-container-high: #f1f5f9;
+            --md-surface-container-highest: #e2e8f0;
+            
+            --md-on-surface: #1e293b;
+            --md-on-surface-variant: #64748b;
+            
+            --md-outline: #cbd5e1;
+            --md-outline-variant: #e2e8f0;
+            
+            --md-error: #dc2626;
+            --md-error-container: #fecaca;
+            --md-on-error: #ffffff;
+            --md-on-error-container: #7f1d1d;
+            
+            --md-success: #10b981;
+            --md-success-container: #b7f397;
+            --md-on-success: #ffffff;
+            
+            /* Elevation tokens */
+            --md-elevation-1: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+            --md-elevation-2: 0 3px 6px rgba(0,0,0,0.16), 0 3px 6px rgba(0,0,0,0.23);
+            --md-elevation-3: 0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23);
+            --md-elevation-4: 0 14px 28px rgba(0,0,0,0.25), 0 10px 10px rgba(0,0,0,0.22);
+            
+            /* Typography scale */
+            --md-headline-large: 700 2rem/2.5rem 'Inter', 'Noto Sans JP', sans-serif;
+            --md-headline-medium: 600 1.75rem/2.25rem 'Inter', 'Noto Sans JP', sans-serif;
+            --md-headline-small: 600 1.5rem/2rem 'Inter', 'Noto Sans JP', sans-serif;
+            --md-title-large: 500 1.375rem/1.75rem 'Inter', 'Noto Sans JP', sans-serif;
+            --md-title-medium: 500 1rem/1.5rem 'Inter', 'Noto Sans JP', sans-serif;
+            --md-body-large: 400 1rem/1.5rem 'Inter', 'Noto Sans JP', sans-serif;
+            --md-body-medium: 400 0.875rem/1.25rem 'Inter', 'Noto Sans JP', sans-serif;
+            --md-label-large: 500 0.875rem/1.25rem 'Inter', 'Noto Sans JP', sans-serif;
+            
+            /* Spacing system */
+            --md-spacing-1: 0.25rem;
+            --md-spacing-2: 0.5rem;
+            --md-spacing-3: 0.75rem;
+            --md-spacing-4: 1rem;
+            --md-spacing-5: 1.25rem;
+            --md-spacing-6: 1.5rem;
+            --md-spacing-8: 2rem;
+            --md-spacing-10: 2.5rem;
+            --md-spacing-12: 3rem;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font: var(--md-body-large);
+            background: var(--md-surface);
+            color: var(--md-on-surface);
+            line-height: 1.6;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        .admin-layout {
+            position: relative;
+            min-height: 100vh;
+            background: var(--md-surface-container-low);
+        }
+
+        /* Modern Sidebar with Material Design */
+        .sidebar {
+            width: 280px;
+            background: #1a1a1a; /* 黒に近い背景色 */
+            border-right: 1px solid #2d2d2d;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(20px);
+            top: 0;
+            left: 0;
+        }
+
+        .sidebar-header {
+            padding: var(--md-spacing-4) var(--md-spacing-6);
+            border-bottom: 1px solid #2d2d2d;
+            background: #059669; /* 緑のアクセント */
+            position: relative;
+            height: 80px;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar-brand {
+            font: var(--md-headline-small);
+            color: #ffffff; /* 白文字 */
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: var(--md-spacing-3);
+        }
+
+        .sidebar-brand i {
+            font-size: 1.5rem;
+            color: #ffffff; /* 白アイコン */
+        }
+
+        .sidebar-nav {
+            padding: var(--md-spacing-3) var(--md-spacing-3) var(--md-spacing-3) 0;
+        }
+
+        .nav-section {
+            margin-bottom: var(--md-spacing-4);
+        }
+
+        .nav-section-title {
+            font: var(--md-label-large);
+            font-weight: 700; /* 太字に変更 */
+            color: #9ca3af; /* 薄いグレーの文字 */
+            padding: var(--md-spacing-2) var(--md-spacing-6);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0; /* マージンボトムを削除 */
+        }
+
+        .nav-item {
+            margin: 0 var(--md-spacing-3) var(--md-spacing-2) var(--md-spacing-3);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: var(--md-spacing-3) var(--md-spacing-5);
+            color: #e5e7eb; /* 白に近い文字色 */
+            text-decoration: none;
+            font: var(--md-body-large);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--md-primary);
+            opacity: 0;
+            transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: -1;
+        }
+
+        .nav-link:hover::before {
+            opacity: 0.08;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(5, 150, 105, 0.2); /* 緑の薄い背景 */
+            color: #ffffff; /* 白文字 */
+        }
+
+        .nav-link.active {
+            background: var(--md-primary); /* 緑の背景 */
+            color: #ffffff; /* 白文字 */
+            font-weight: 600;
+        }
+
+        .nav-link.active::before {
+            opacity: 0.12;
+        }
+
+        .nav-link i {
+            width: 24px;
+            margin-right: var(--md-spacing-4);
+            font-size: 1.125rem;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .nav-link:hover i,
+        .nav-link.active i {
+            transform: scale(1.1);
+        }
+
+        /* Main Content with Material Design */
+        .main-content {
+            margin-left: 280px;
+            background: var(--md-surface-container-low);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Modern Header - Aligned with Sidebar */
+        .header {
+            background: var(--md-surface);
+            padding: var(--md-spacing-4) var(--md-spacing-8);
+            border-bottom: 1px solid var(--md-outline-variant);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(20px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            margin-left: 0;
+            width: 100%;
+            box-sizing: border-box;
+            height: 80px;
+        }
+
+        .header-left h1 {
+            font: var(--md-headline-medium);
+            color: var(--md-on-surface);
+            margin: 0;
+        }
+
+        .header-subtitle {
+            color: var(--md-on-surface-variant);
+            font: var(--md-body-medium);
+            margin-top: var(--md-spacing-1);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: var(--md-spacing-4);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: var(--md-spacing-2);
+            padding: var(--md-spacing-3) var(--md-spacing-4);
+            background: var(--md-surface-container);
+            border-radius: 24px;
+            color: var(--md-on-surface);
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font: var(--md-body-medium);
+            border: 1px solid var(--md-outline-variant);
+        }
+
+        .user-menu:hover {
+            background: var(--md-surface-container-high);
+            box-shadow: var(--md-elevation-1);
+            transform: translateY(-1px);
+        }
+
+        /* Modern Content Area - Reduced Padding */
+        .content {
+            padding: var(--md-spacing-6);
+            background: var(--md-surface-container-low);
+            min-height: calc(100vh - 80px);
+        }
+
+        /* Material Design Page Header - Reduced Margins */
+        .page-header {
+            margin-bottom: var(--md-spacing-6);
+            padding: var(--md-spacing-4) 0;
+        }
+
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: var(--md-spacing-4);
+            margin-bottom: var(--md-spacing-2);
+        }
+
+        .page-title h1 {
+            font: var(--md-headline-large);
+            color: var(--md-on-surface);
+        }
+
+        .page-title i {
+            font-size: 2rem;
+            color: var(--md-primary);
+        }
+
+        .page-subtitle {
+            font: var(--md-body-large);
+            color: var(--md-on-surface-variant);
+        }
+
+        /* Modern Stats Grid - Reduced Margins */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--md-spacing-4);
+            margin-bottom: var(--md-spacing-6);
+        }
+
+        .stat-card {
+            background: var(--md-surface);
+            padding: var(--md-spacing-5);
+            border-radius: 12px;
+            border: 1px solid var(--md-outline-variant);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--md-primary), var(--md-secondary));
+        }
+
+        .stat-card:hover {
+            border-color: var(--md-outline);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--md-spacing-4);
+        }
+
+        .stat-title {
+            font: var(--md-label-large);
+            color: var(--md-on-surface-variant);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stat-icon.primary {
+            background: var(--md-primary-container);
+            color: var(--md-primary);
+        }
+
+        .stat-icon.success {
+            background: var(--md-success-container);
+            color: var(--md-success);
+        }
+
+        .stat-icon.warning {
+            background: #fff3cd;
+            color: #d69e2e;
+        }
+
+        .stat-icon.info {
+            background: var(--md-secondary-container);
+            color: var(--md-secondary);
+        }
+
+        .stat-value {
+            font: var(--md-headline-medium);
+            color: var(--md-on-surface);
+            margin-bottom: var(--md-spacing-1);
+        }
+
+        .stat-change {
+            display: flex;
+            align-items: center;
+            gap: var(--md-spacing-1);
+            font: var(--md-body-medium);
+        }
+
+        .stat-change.positive {
+            color: var(--md-success);
+        }
+
+        .stat-change.negative {
+            color: var(--md-error);
+        }
+
+        /* Modern Content Cards - Reduced Margins */
+        .content-card {
+            background: var(--md-surface);
+            border-radius: 12px;
+            border: 1px solid var(--md-outline-variant);
+            margin-bottom: var(--md-spacing-4);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: var(--md-spacing-5);
+            border-bottom: 1px solid var(--md-outline-variant);
+            border-radius: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--md-surface-container);
+        }
+
+        .card-header h2 {
+            font: var(--md-title-large);
+            color: var(--md-on-surface);
+            display: flex;
+            align-items: center;
+            gap: var(--md-spacing-3);
+        }
+
+        .card-header h2 i {
+            color: var(--md-primary);
+        }
+
+        .card-body {
+            padding: var(--md-spacing-5);
+        }
+
+        .card-footer {
+            padding: var(--md-spacing-4) var(--md-spacing-6);
+            border-top: 1px solid var(--md-outline-variant);
+            background: var(--md-surface-container-low);
+        }
+
+        /* Material Design 3 Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--md-spacing-2);
+            padding: var(--md-spacing-3) var(--md-spacing-6);
+            border-radius: 24px;
+            font: var(--md-label-large);
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            min-height: 48px;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: currentColor;
+            opacity: 0;
+            transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn:hover::before {
+            opacity: 0.08;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: var(--md-primary);
+            color: var(--md-on-primary);
+            border: 1px solid var(--md-primary);
+        }
+
+        .btn-primary:hover {
+            background: color-mix(in srgb, var(--md-primary) 90%, black);
+        }
+
+        .btn-secondary {
+            background: var(--md-secondary-container);
+            color: var(--md-on-secondary-container);
+            border: 1px solid var(--md-outline);
+        }
+
+        .btn-secondary:hover {
+            background: color-mix(in srgb, var(--md-secondary-container) 90%, var(--md-secondary));
+        }
+
+        .btn-success {
+            background: var(--md-success);
+            color: var(--md-on-success);
+            border: 1px solid var(--md-success);
+        }
+
+        .btn-success:hover {
+            background: color-mix(in srgb, var(--md-success) 90%, black);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--md-primary);
+            border: 2px solid var(--md-outline);
+        }
+
+        .btn-outline:hover {
+            background: var(--md-primary-container);
+        }
+
+        /* Modern Table Styles - No Heavy Bottom Border */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--md-outline-variant);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--md-surface);
+        }
+
+        .data-table thead th {
+            background: var(--md-surface-container);
+            color: var(--md-on-surface-variant);
+            font: var(--md-label-large);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: var(--md-spacing-4) var(--md-spacing-5);
+            border-bottom: 2px solid var(--md-outline-variant);
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .data-table tbody td {
+            padding: var(--md-spacing-3) var(--md-spacing-5);
+            border-bottom: 1px solid var(--md-outline-variant);
+            color: var(--md-on-surface);
+            font: var(--md-body-large);
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr {
+            transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .data-table tbody tr:hover {
+            background: var(--md-surface-container-low);
+        }
+
+        /* Legacy table support */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th,
+        .table td {
+            padding: var(--md-spacing-4);
+            text-align: left;
+            border-bottom: 1px solid var(--md-outline-variant);
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table th {
+            background: var(--md-surface-container);
+            font: var(--md-label-large);
+            color: var(--md-on-surface-variant);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .table tbody tr:hover {
+            background: var(--md-surface-container-low);
+        }
+
+        /* Modern Badge System */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: var(--md-spacing-1) var(--md-spacing-3);
+            font: var(--md-body-medium);
+            font-weight: 500;
+            border-radius: 16px;
+            gap: var(--md-spacing-1);
+        }
+
+        .badge.success {
+            background: var(--md-success-container);
+            color: var(--md-success);
+        }
+
+        .badge.warning {
+            background: #fff3cd;
+            color: #d69e2e;
+        }
+
+        .badge.danger {
+            background: var(--md-error-container);
+            color: var(--md-error);
+        }
+
+        .badge.info {
+            background: var(--md-secondary-container);
+            color: var(--md-secondary);
+        }
+
+        /* Additional UI Components */
+        .table-cell-content {
+            display: flex;
+            align-items: center;
+            gap: var(--md-spacing-2);
+        }
+
+        .price-display {
+            font: var(--md-title-medium);
+            color: var(--md-primary);
+            font-weight: 600;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: var(--md-spacing-2);
+            align-items: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--md-spacing-12) var(--md-spacing-6);
+            color: var(--md-on-surface-variant);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            color: var(--md-outline);
+            margin-bottom: var(--md-spacing-4);
+        }
+
+        .empty-state h3 {
+            font: var(--md-headline-small);
+            color: var(--md-on-surface);
+            margin-bottom: var(--md-spacing-2);
+        }
+
+        .empty-state p {
+            font: var(--md-body-large);
+        }
+
+        /* Status badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--md-spacing-1);
+            padding: var(--md-spacing-1) var(--md-spacing-3);
+            border-radius: 12px;
+            font: var(--md-body-medium);
+            font-weight: 500;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 240px;
+            }
+            
+            .main-content {
+                margin-left: 240px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: 280px;
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .header {
+                padding: var(--md-spacing-4);
+                height: 80px;
+            }
+            
+            .content {
+                padding: var(--md-spacing-3);
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Modern Form Elements */
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        input[type="url"],
+        input[type="tel"],
+        input[type="search"],
+        textarea,
+        select {
+            width: 100%;
+            padding: var(--md-spacing-4) var(--md-spacing-5);
+            border: 2px solid var(--md-outline-variant);
+            border-radius: 12px;
+            background: var(--md-surface);
+            color: var(--md-on-surface);
+            font: var(--md-body-large);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            min-height: 48px;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="password"]:focus,
+        input[type="number"]:focus,
+        input[type="url"]:focus,
+        input[type="tel"]:focus,
+        input[type="search"]:focus,
+        textarea:focus,
+        select:focus {
+            border-color: var(--md-primary);
+            background: var(--md-surface-container-low);
+        }
+
+        input[type="text"]:hover,
+        input[type="email"]:hover,
+        input[type="password"]:hover,
+        input[type="number"]:hover,
+        input[type="url"]:hover,
+        input[type="tel"]:hover,
+        input[type="search"]:hover,
+        textarea:hover,
+        select:hover {
+            border-color: var(--md-outline);
+        }
+
+        /* Form Groups */
+        .form-group {
+            margin-bottom: var(--md-spacing-5);
+        }
+
+        .form-label {
+            display: block;
+            font: var(--md-body-medium);
+            font-weight: 500;
+            color: var(--md-on-surface);
+            margin-bottom: var(--md-spacing-2);
+        }
+
+        .form-help {
+            font: var(--md-body-medium);
+            color: var(--md-on-surface-variant);
+            margin-top: var(--md-spacing-1);
+        }
+
+        /* Error States */
+        input.error,
+        textarea.error,
+        select.error {
+            border-color: var(--md-error);
+        }
+
+        .form-error {
+            color: var(--md-error);
+            font: var(--md-body-medium);
+            margin-top: var(--md-spacing-1);
+        }
+
+        /* Additional utility classes */
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .mb-4 { margin-bottom: var(--md-spacing-4); }
+        .mt-4 { margin-top: var(--md-spacing-4); }
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-4 { gap: var(--md-spacing-4); }
+
+        /* Layout Fix - Ensure borders align properly */
+        .sidebar {
+            box-sizing: border-box;
+        }
+        
+        .main-content {
+            box-sizing: border-box;
+        }
+        
+        .header {
+            border-left: 1px solid transparent;
+            margin-left: -1px;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <a href="{% url 'orders:dashboard' %}" class="sidebar-brand">
+                    <i class="fas fa-utensils"></i> レストラン管理
+                </a>
+            </div>
+            <ul class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">概要</div>
+                    <li class="nav-item">
+                        <a href="{% url 'orders:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                            <i class="fas fa-tachometer-alt"></i>
+                            ダッシュボード
+                        </a>
+                    </li>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">運営管理</div>
+                    <li class="nav-item">
+                        <a href="{% url 'orders:manage_list' %}" class="nav-link {% if request.resolver_match.url_name == 'manage_list' %}active{% endif %}">
+                            <i class="fas fa-clipboard-list"></i>
+                            注文管理
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'orders:seats_manage' %}" class="nav-link {% if request.resolver_match.url_name == 'seats_manage' %}active{% endif %}">
+                            <i class="fas fa-chair"></i>
+                            席管理
+                        </a>
+                    </li>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">メニュー管理</div>
+                    <li class="nav-item">
+                        <a href="{% url 'orders:item_list' %}" class="nav-link {% if request.resolver_match.url_name == 'item_list' %}active{% endif %}">
+                            <i class="fas fa-utensils"></i>
+                            メニュー管理
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'orders:category_list' %}" class="nav-link {% if request.resolver_match.url_name == 'category_list' %}active{% endif %}">
+                            <i class="fas fa-tags"></i>
+                            カテゴリ管理
+                        </a>
+                    </li>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">売上・会計</div>
+                    <li class="nav-item">
+                        <a href="{% url 'orders:billing_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'billing_dashboard' %}active{% endif %}">
+                            <i class="fas fa-cash-register"></i>
+                            会計ダッシュボード
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'orders:billing_analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'billing_analytics' %}active{% endif %}">
+                            <i class="fas fa-chart-bar"></i>
+                            売上分析
+                        </a>
+                    </li>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">プレビュー</div>
+                    <li class="nav-item">
+                        <a href="{% url 'orders:menu' %}" class="nav-link" target="_blank">
+                            <i class="fas fa-external-link-alt"></i>
+                            顧客画面確認
+                        </a>
+                    </li>
+                </div>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1>{% block page_title %}管理画面{% endblock %}</h1>
+                    {% if page_subtitle %}<div class="header-subtitle">{{ page_subtitle }}</div>{% endif %}
+                </div>
+                <div class="header-right">
+                    <a href="{% url 'orders:menu' %}" class="user-menu">
+                        <i class="fas fa-external-link-alt"></i>
+                        顧客画面
+                    </a>
+                    <a href="/" class="user-menu">
+                        <i class="fas fa-home"></i>
+                        サイトトップ
+                    </a>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Mobile menu toggle
+        function toggleSidebar() {
+            document.querySelector('.sidebar').classList.toggle('open');
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

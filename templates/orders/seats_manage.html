@@ -1,0 +1,314 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}席管理 - 管理画面{% endblock %}
+{% block page_title %}席管理{% endblock %}
+
+{% block extra_css %}
+<style>
+.seat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--md-spacing-6);
+}
+
+.seat-card {
+    background: var(--md-surface);
+    border-radius: 12px;
+    padding: var(--md-spacing-6);
+    border: 1px solid var(--md-outline-variant);
+    transition: all 0.2s ease;
+}
+
+.seat-card:hover {
+    border-color: var(--md-outline);
+}
+
+.seat-card.inactive {
+    opacity: 0.6;
+    background: var(--md-surface-container-low);
+}
+
+.seat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--md-spacing-4);
+}
+
+.seat-name {
+    font: var(--md-title-large);
+    color: var(--md-on-surface);
+    font-weight: 600;
+}
+
+.seat-status {
+    padding: var(--md-spacing-1) var(--md-spacing-3);
+    border-radius: 16px;
+    font: var(--md-body-small);
+    font-weight: 500;
+}
+
+.seat-status.active {
+    background: var(--md-success-container);
+    color: var(--md-success);
+}
+
+.seat-status.inactive {
+    background: var(--md-error-container);
+    color: var(--md-error);
+}
+
+.seat-info {
+    margin-bottom: var(--md-spacing-4);
+    font: var(--md-body-medium);
+    color: var(--md-on-surface-variant);
+}
+
+.seat-actions {
+    display: flex;
+    gap: var(--md-spacing-2);
+    flex-wrap: wrap;
+}
+
+.qr-code {
+    text-align: center;
+    padding: var(--md-spacing-4);
+    background: var(--md-surface-container-low);
+    border-radius: 8px;
+    margin: var(--md-spacing-4) 0;
+}
+
+.add-seat-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: var(--md-spacing-4);
+    align-items: center; /* centerに変更して入力フィールドの中央に合わせる */
+}
+
+.add-seat-form button {
+    align-self: start; /* ボタンを上端に配置 */
+    margin-top: 32px; /* ラベル分の高さを調整 */
+    height: 48px; /* 入力フィールドと同じ高さを明示的に指定 */
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-spacing-2);
+}
+
+.form-field label {
+    font: var(--md-label-large);
+    color: var(--md-on-surface);
+    font-weight: 600;
+}
+
+@media (max-width: 1024px) {
+    .add-seat-form {
+        grid-template-columns: 1fr;
+        gap: var(--md-spacing-4);
+    }
+    
+    .add-seat-form button {
+        justify-self: start;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Add New Seat -->
+<div class="content-card" style="margin-bottom: var(--md-spacing-6);">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-plus-circle"></i>
+            新規席追加
+        </h2>
+        <div style="font: var(--md-body-medium); color: var(--md-on-surface-variant);">
+            新しい席を追加して、お客様が注文できるようにします
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="post" action="{% url 'orders:seat_add' %}" class="add-seat-form">
+            {% csrf_token %}
+            <div class="form-field">
+                <label for="{{ form.name.id_for_label }}">席名</label>
+                {{ form.name }}
+                <div style="font: var(--md-body-small); color: var(--md-on-surface-variant);">
+                    例：テーブル1、カウンター席A など
+                </div>
+            </div>
+            <div class="form-field">
+                <label for="{{ form.type.id_for_label }}">席タイプ</label>
+                {{ form.type }}
+                <div style="font: var(--md-body-small); color: var(--md-on-surface-variant);">
+                    席の種類を選択してください
+                </div>
+            </div>
+            <div class="form-field">
+                <label for="{{ form.max_people.id_for_label }}">最大人数</label>
+                {{ form.max_people }}
+                <div style="font: var(--md-body-small); color: var(--md-on-surface-variant);">
+                    座れる最大人数
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-plus"></i>
+                席を追加
+            </button>
+        </form>
+        
+        <div style="margin-top: var(--md-spacing-4); padding: var(--md-spacing-4); background: var(--md-surface-container); border-radius: 8px;">
+            <div style="display: flex; align-items: center; gap: var(--md-spacing-2); margin-bottom: var(--md-spacing-2);">
+                <i class="fas fa-info-circle" style="color: var(--md-primary);"></i>
+                <span style="font: var(--md-label-large); color: var(--md-on-surface); font-weight: 600;">自動生成される項目</span>
+            </div>
+            <ul style="margin: 0; padding-left: var(--md-spacing-5); font: var(--md-body-medium); color: var(--md-on-surface-variant);">
+                <li>席コード（QRコード用の一意識別子）</li>
+                <li>QRコード（お客様のアクセス用）</li>
+                <li>専用アクセスURL</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Seats List -->
+<div class="content-card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-list"></i>
+            席一覧
+        </h2>
+        <div style="font: var(--md-body-medium); color: var(--md-on-surface-variant);">
+            {{ seats|length }}席中 {{ active_count }}席が利用可能
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="seat-grid">
+            {% for seat in seats %}
+                <div class="seat-card {% if not seat.is_active %}inactive{% endif %}">
+                    <div class="seat-header">
+                        <div class="seat-name">{{ seat.name }}</div>
+                        <span class="seat-status {% if seat.is_active %}active{% else %}inactive{% endif %}">
+                            {% if seat.is_active %}
+                                <i class="fas fa-check-circle"></i>
+                                利用可能
+                            {% else %}
+                                <i class="fas fa-times-circle"></i>
+                                利用停止
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="seat-info">
+                        <div style="display: flex; align-items: center; gap: var(--md-spacing-2); margin-bottom: var(--md-spacing-2);">
+                            <i class="fas fa-info-circle" style="color: var(--md-on-surface-variant); width: 16px;"></i>
+                            <span><strong>タイプ:</strong> {{ seat.get_type_display }}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: var(--md-spacing-2); margin-bottom: var(--md-spacing-2);">
+                            <i class="fas fa-users" style="color: var(--md-on-surface-variant); width: 16px;"></i>
+                            <span><strong>最大:</strong> {{ seat.max_people }}名</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: var(--md-spacing-2); margin-bottom: var(--md-spacing-2);">
+                            <i class="fas fa-qrcode" style="color: var(--md-on-surface-variant); width: 16px;"></i>
+                            <span><strong>席コード:</strong> <code style="background: var(--md-surface-container); padding: var(--md-spacing-1) var(--md-spacing-2); border-radius: 4px; font-family: 'Courier New', monospace;">{{ seat.code }}</code></span>
+                        </div>
+                    </div>
+                    
+                    <div class="seat-actions" style="margin-top: var(--md-spacing-4); padding-top: var(--md-spacing-4); border-top: 1px solid var(--md-outline-variant);">
+                        <a href="{% url 'orders:seat_edit' seat.id %}" class="btn btn-secondary" style="font-size: 0.875rem;">
+                            <i class="fas fa-edit"></i>
+                            編集
+                        </a>
+                        
+                        <a href="{% url 'orders:seat_qr' seat.id %}" class="btn btn-secondary" style="font-size: 0.875rem;">
+                            <i class="fas fa-qrcode"></i>
+                            QRコード
+                        </a>
+                        
+                        {% if seat.is_active %}
+                            <form method="post" action="{% url 'orders:seat_toggle' seat.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn" style="background: var(--md-error-container); color: var(--md-error); border: 1px solid var(--md-error); font-size: 0.875rem;">
+                                    <i class="fas fa-pause"></i>
+                                    停止
+                                </button>
+                            </form>
+                        {% else %}
+                            <form method="post" action="{% url 'orders:seat_toggle' seat.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn" style="background: var(--md-success); color: var(--md-on-success); border: 1px solid var(--md-success); font-size: 0.875rem;">
+                                    <i class="fas fa-play"></i>
+                                    再開
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        <form method="post" action="{% url 'orders:seat_delete' seat.id %}" 
+                              onsubmit="return confirm('この席を削除してもよろしいですか？')" 
+                              style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn" style="background: #fed7d7; color: #742a2a; border-color: #fed7d7;">
+                                <i class="fas fa-trash"></i>
+                                削除
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state" style="text-align: center; padding: var(--md-spacing-8); color: var(--md-on-surface-variant);">
+                    <i class="fas fa-chair" style="font-size: 3rem; color: var(--md-primary); margin-bottom: var(--md-spacing-4);"></i>
+                    <h3 style="color: var(--md-on-surface); margin-bottom: var(--md-spacing-2);">席がまだ登録されていません</h3>
+                    <p style="margin-bottom: var(--md-spacing-4);">上部のフォームから最初の席を追加してください。</p>
+                    <a href="#top" class="btn btn-primary">
+                        <i class="fas fa-plus"></i>
+                        席を追加する
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Usage Instructions -->
+<div class="content-card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-info-circle"></i>
+            使用方法
+        </h2>
+    </div>
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--md-spacing-6);">
+            <div class="info-card" style="padding: var(--md-spacing-5); border: 1px solid var(--md-outline-variant); border-radius: 12px; background: var(--md-surface-container-low);">
+                <h4 style="color: var(--md-primary); margin-bottom: var(--md-spacing-3); display: flex; align-items: center; gap: var(--md-spacing-2);">
+                    <i class="fas fa-plus-circle"></i> 
+                    席の追加
+                </h4>
+                <p style="font: var(--md-body-medium); color: var(--md-on-surface-variant); margin: 0;">
+                    席名、席タイプ、最大人数を入力すると、システムが自動で席コードとQRコードを生成します。
+                </p>
+            </div>
+            <div class="info-card" style="padding: var(--md-spacing-5); border: 1px solid var(--md-outline-variant); border-radius: 12px; background: var(--md-surface-container-low);">
+                <h4 style="color: var(--md-success); margin-bottom: var(--md-spacing-3); display: flex; align-items: center; gap: var(--md-spacing-2);">
+                    <i class="fas fa-qrcode"></i> 
+                    QRコード活用
+                </h4>
+                <p style="font: var(--md-body-medium); color: var(--md-on-surface-variant); margin: 0;">
+                    生成されたQRコードを卓上に設置することで、お客様がスマホでメニューにアクセスして注文できます。
+                </p>
+            </div>
+            <div class="info-card" style="padding: var(--md-spacing-5); border: 1px solid var(--md-outline-variant); border-radius: 12px; background: var(--md-surface-container-low);">
+                <h4 style="color: var(--md-tertiary); margin-bottom: var(--md-spacing-3); display: flex; align-items: center; gap: var(--md-spacing-2);">
+                    <i class="fas fa-print"></i> 
+                    印刷・設置
+                </h4>
+                <p style="font: var(--md-body-medium); color: var(--md-on-surface-variant); margin: 0;">
+                    QRコードを印刷して各席に設置することで、非接触での注文システムが完成します。
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

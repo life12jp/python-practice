@@ -1,0 +1,296 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}ダッシュボード - 管理画面{% endblock %}
+{% block page_title %}ダッシュボード{% endblock %}
+
+{% block extra_css %}
+<style>
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--md-spacing-6);
+    margin-bottom: var(--md-spacing-8);
+}
+
+.stat-card {
+    background: var(--md-surface);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 16px;
+    padding: var(--md-spacing-6);
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--md-primary);
+}
+
+.stat-card.warning::before {
+    background: #f59e0b;
+}
+
+.stat-card.success::before {
+    background: var(--md-success);
+}
+
+.stat-card.info::before {
+    background: var(--md-tertiary);
+}
+
+.stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--md-spacing-4);
+}
+
+.stat-title {
+    font: var(--md-body-medium);
+    color: var(--md-on-surface-variant);
+    font-weight: 500;
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.stat-icon.primary {
+    background: var(--md-primary-container);
+    color: var(--md-primary);
+}
+
+.stat-icon.warning {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+}
+
+.stat-icon.success {
+    background: var(--md-success-container);
+    color: var(--md-success);
+}
+
+.stat-icon.info {
+    background: var(--md-tertiary-container);
+    color: var(--md-tertiary);
+}
+
+.stat-value {
+    font: var(--md-headline-large);
+    color: var(--md-on-surface);
+    font-weight: 700;
+    margin-bottom: var(--md-spacing-2);
+}
+
+.stat-change {
+    display: flex;
+    align-items: center;
+    gap: var(--md-spacing-1);
+    font: var(--md-body-small);
+    color: var(--md-on-surface-variant);
+}
+
+.stat-change.positive {
+    color: var(--md-success);
+}
+
+.stat-change i {
+    font-size: 0.75rem;
+}
+
+.quick-actions {
+    display: flex;
+    gap: var(--md-spacing-3);
+    flex-wrap: wrap;
+}
+
+.quick-actions .btn {
+    flex: 1;
+    min-width: 180px;
+}
+
+.recent-orders-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.recent-orders-table th,
+.recent-orders-table td {
+    padding: var(--md-spacing-4);
+    text-align: left;
+    border-bottom: 1px solid var(--md-outline-variant);
+}
+
+.recent-orders-table th {
+    font: var(--md-label-large);
+    color: var(--md-on-surface-variant);
+    background: var(--md-surface-container-low);
+}
+
+.recent-orders-table td {
+    font: var(--md-body-medium);
+    color: var(--md-on-surface);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Stats Overview -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-title">今日の売上</div>
+            <div class="stat-icon primary">
+                <i class="fas fa-yen-sign"></i>
+            </div>
+        </div>
+        <div class="stat-value">¥14,000</div>
+        <div class="stat-change positive">
+            <i class="fas fa-trending-up"></i>
+            <span>+18.24%</span>
+        </div>
+    </div>
+
+    <div class="stat-card warning">
+        <div class="stat-header">
+            <div class="stat-title">アクティブ注文</div>
+            <div class="stat-icon warning">
+                <i class="fas fa-clock"></i>
+            </div>
+        </div>
+        <div class="stat-value">8</div>
+        <div class="stat-change positive">
+            <i class="fas fa-arrow-up"></i>
+            <span>+2</span>
+        </div>
+    </div>
+
+    <div class="stat-card success">
+        <div class="stat-header">
+            <div class="stat-title">利用可能席</div>
+            <div class="stat-icon success">
+                <i class="fas fa-chair"></i>
+            </div>
+        </div>
+        <div class="stat-value">12</div>
+        <div class="stat-change">
+            <span>全20席中</span>
+        </div>
+    </div>
+
+    <div class="stat-card info">
+        <div class="stat-header">
+            <div class="stat-title">今月の売上</div>
+            <div class="stat-icon info">
+                <i class="fas fa-chart-line"></i>
+            </div>
+        </div>
+        <div class="stat-value">¥523,000</div>
+        <div class="stat-change positive">
+            <i class="fas fa-show-chart"></i>
+            <span>+12.5%</span>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="content-card" style="margin-bottom: var(--md-spacing-6);">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-bolt"></i>
+            クイックアクション
+        </h2>
+        <div style="font: var(--md-body-medium); color: var(--md-on-surface-variant);">
+            よく使う機能への素早いアクセス
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="quick-actions">
+            <a href="{% url 'orders:manage_list' %}" class="btn btn-primary">
+                <i class="fas fa-clipboard-list"></i>
+                注文管理
+            </a>
+            <a href="{% url 'orders:item_add' %}" class="btn btn-secondary">
+                <i class="fas fa-plus"></i>
+                新規メニュー追加
+            </a>
+            <a href="{% url 'orders:seats_manage' %}" class="btn btn-secondary">
+                <i class="fas fa-chair"></i>
+                席管理
+            </a>
+            <a href="{% url 'orders:billing_dashboard' %}" class="btn btn-secondary">
+                <i class="fas fa-point-of-sale"></i>
+                会計処理
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="content-card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-history"></i>
+            最近の注文
+        </h2>
+        <a href="{% url 'orders:manage_list' %}" class="btn btn-tonal">
+            <i class="fas fa-external-link-alt"></i>
+            すべて見る
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="table-container">
+            <table class="recent-orders-table">
+                <thead>
+                    <tr>
+                        <th>注文番号</th>
+                        <th>席番号</th>
+                        <th>商品</th>
+                        <th>金額</th>
+                        <th>ステータス</th>
+                        <th>時刻</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>#001</strong></td>
+                        <td>テーブル3</td>
+                        <td>ビール, レモンチューハイ</td>
+                        <td><strong>¥800</strong></td>
+                        <td><span class="badge warning">調理中</span></td>
+                        <td>14:30</td>
+                    </tr>
+                    <tr>
+                        <td><strong>#002</strong></td>
+                        <td>テーブル7</td>
+                        <td>テスト</td>
+                        <td><strong>¥200</strong></td>
+                        <td><span class="badge success">完了</span></td>
+                        <td>14:25</td>
+                    </tr>
+                    <tr>
+                        <td><strong>#003</strong></td>
+                        <td>テーブル1</td>
+                        <td>ビール</td>
+                        <td><strong>¥500</strong></td>
+                        <td><span class="badge info">新規</span></td>
+                        <td>14:35</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8">
+<title>会計履歴</title>
+<style>
+body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#f6f7fb}
+.wrap{max-width:1000px;margin:24px auto;padding:0 16px}
+h1{margin:0 0 12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:16px}
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{border-bottom:1px solid #eee;padding:10px;text-align:left;vertical-align:top}
+.badge{font-size:11px;padding:2px 8px;border-radius:9999px;border:1px solid #e5e7eb;background:#f3f4f6}
+.btn{padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;text-decoration:none;color:#111827}
+</style>
+
+<div class="wrap">
+  {% include 'orders/_admin_bar.html' with page_title='会計履歴' page_subtitle='過去の会計記録' %}
+  <div class="card">
+    {% if bills %}
+      <table class="table">
+        <tr><th>#</th><th>席</th><th>合計</th><th>確定時刻</th><th>含まれる注文</th></tr>
+        {% for b in bills %}
+          <tr>
+            <td>Bill#{{ b.id }}</td>
+            <td>{{ b.table_no }}</td>
+            <td>¥{{ b.total_amount }}</td>
+            <td>{{ b.closed_at|date:"Y/m/d H:i:s" }}</td>
+            <td>
+              <ul style="margin:0;padding-left:18px">
+                {% for o in b.orders.all %}
+                  <li>
+                    #{{ o.id }}（{{ o.get_status_display }} / {{ o.items.all|length }}点）
+                    <ul style="margin:0;padding-left:18px">
+                      {% for it in o.items.all %}
+                        <li>
+                          {{ it.menu.name }} × {{ it.quantity }} … ¥{% widthratio it.unit_price 1 it.quantity %}
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  </li>
+                {% endfor %}
+              </ul>
+            </td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p>会計履歴はありません。</p>
+    {% endif %}
+    <div style="margin-top:12px">
+      <a class="btn" href="{% url 'orders:billing_dashboard' %}">未会計に戻る</a>
+    </div>
+  </div>
+
+  {# footer handled by include _admin_bar.html where relevant #}
+</div>

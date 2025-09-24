@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タスク編集</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  
+  <style>
+/* --- 基本設定（共通） --- */
+:root {
+  --primary-color: #6200ee;
+  --primary-variant-color: #3700b3;
+  --secondary-color: #03dac6;
+  --background-color: #f5f5f5;
+  --surface-color: #ffffff;
+  --on-primary-color: #ffffff;
+  --on-surface-color: #000000;
+  --text-secondary-color: #6c757d;
+  --danger-color: #b00020;
+  --shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Roboto', sans-serif;
+  background-color: var(--background-color);
+  color: var(--on-surface-color);
+  line-height: 1.6;
+}
+.container { max-width: 700px; margin: 2rem auto; padding: 1rem; }
+header h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 2rem;
+  color: var(--primary-variant-color);
+}
+.card {
+  background-color: var(--surface-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+/* --- 編集フォーム専用スタイル（ここから追記） --- */
+.edit-task-card .form-group {
+  margin-bottom: 1.5rem;
+}
+.edit-task-card label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--text-secondary-color);
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+/* Djangoが生成する入力フィールドにスタイルを適用 */
+.edit-task-card input[type="text"],
+.edit-task-card input[type="date"],
+.edit-task-card textarea {
+  width: 100%;
+  padding: 0.8rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-family: 'Roboto', sans-serif;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.edit-task-card input[type="text"]:focus,
+.edit-task-card input[type="date"]:focus,
+.edit-task-card textarea:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(98, 0, 238, 0.2);
+}
+
+/* DjangoのCheckboxInput用 */
+.edit-task-card .checkbox-label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none; /* テキスト選択を防ぐ */
+  color: var(--on-surface-color);
+}
+.edit-task-card input[type="checkbox"] {
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 0.5em;
+  cursor: pointer;
+}
+
+/* フォームアクションボタン */
+.form-actions {
+  display: flex;
+  justify-content: space-between; /* 両端に配置 */
+  align-items: center;
+  margin-top: 2rem;
+  border-top: 1px solid #eee;
+  padding-top: 1.5rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.3s, box-shadow 0.3s;
+}
+.button-primary {
+  background-color: var(--primary-color);
+  color: var(--on-primary-color);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+.button-primary:hover {
+  background-color: var(--primary-variant-color);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.25);
+}
+.button-secondary {
+  background-color: transparent;
+  color: var(--primary-color);
+}
+.button-secondary:hover {
+  background-color: rgba(98, 0, 238, 0.05);
+}
+
+/* --- レスポンシブ対応 (スマートフォン) --- */
+@media (max-width: 600px) {
+  .container { margin: 1rem auto; }
+  header h1 { font-size: 2rem; }
+  .card { padding: 1.5rem 1rem; }
+  .form-actions {
+    flex-direction: column-reverse; /* ボタンを縦に並べる */
+    gap: 1rem;
+  }
+  .form-actions .button {
+    width: 100%; /* ボタン幅を画面いっぱいに */
+    justify-content: center;
+  }
+}
+
+/* --- 編集フォーム：トグルスイッチのデザイン（追記） --- */
+.switch-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #f9f9f9;
+  padding: 1rem;
+  border-radius: 4px;
+}
+.switch-container span {
+  font-weight: 500;
+  color: var(--on-surface-color);
+}
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 28px;
+}
+.switch input { 
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: .4s;
+  border-radius: 28px;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+.switch-input:checked + label.switch .slider {
+  background-color: var(--primary-color);
+}
+.switch-input:checked + label.switch .slider:before {
+  transform: translateX(22px);
+}
+
+/* 既存 .switch-input:checked... はそのまま使います */
+
+/* ← これを追加：実体のチェックボックスを見えなくする */
+.switch-input{
+  position: absolute;   /* レイアウトから外す */
+  left: -9999px;        /* 画面外へ退避（視覚的に非表示） */
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: none; /* クリックはlabel側で受ける */
+}
+
+/* 右端＆縦中央に配置したいので少しレイアウト調整 */
+.switch-container{
+  display: flex;
+  align-items: center;   /* 縦中央 */
+  gap: 1rem;
+}
+.switch-container .switch{
+  margin-left: auto;     /* ラベル（スイッチ）を右端へ */
+}
+
+/* 既存のスイッチ見た目 */
+.switch{
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 28px;
+  vertical-align: middle;   /* 微調整 */
+}
+.switch .slider{
+  position: absolute;
+  cursor: pointer;
+  inset: 0;                /* top/left/right/bottom:0 の省略 */
+  background: #ccc;
+  transition: .4s;
+  border-radius: 28px;
+}
+.switch .slider:before{
+  content: "";
+  position: absolute;
+  height: 20px;
+  width: 20px;
+  left: 4px;
+  bottom: 4px;
+  background: #fff;
+  border-radius: 50%;
+  transition: .4s;
+}
+
+/* チェック時の色とノブ移動（既存セレクタを活かす） */
+.switch-input:checked + label.switch .slider{
+  background-color: var(--primary-color);
+}
+.switch-input:checked + label.switch .slider:before{
+  transform: translateX(22px);
+}
+
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>タスク編集</h1>
+    </header>
+    
+    <main>
+      <div class="card edit-task-card">
+        <form method="post">
+          {% csrf_token %}
+          
+          <div class="form-group">
+            <label for="{{ form.title.id_for_label }}">タイトル</label>
+            {{ form.title }}
+          </div>
+          <div class="form-group">
+            <label for="{{ form.due_date.id_for_label }}">期限</label>
+            {{ form.due_date }}
+          </div>
+          <div class="form-group">
+            <label for="{{ form.note.id_for_label }}">メモ</label>
+            {{ form.note }}
+          </div>
+<div class="form-group switch-container">
+  <span>完了ステータス</span>
+
+  <!-- チェックボックス本体（見えない） -->
+  <input
+    type="checkbox"
+    id="id_done"
+    name="done"
+    class="switch-input"
+    {% if form.instance.done %}checked{% endif %}>
+
+  <!-- 見た目用のスイッチ（クリックで input がトグルされる） -->
+  <label class="switch" for="id_done">
+    <span class="slider"></span>
+  </label>
+</div>
+
+
+          <div class="form-actions">
+            <a href="{% url 'tasks:list' %}" class="button button-secondary">
+              <i class="material-icons">arrow_back</i>
+              戻る
+            </a>
+            <button type="submit" class="button button-primary">
+              <i class="material-icons">save</i>
+              保存
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+</body>
+</html>

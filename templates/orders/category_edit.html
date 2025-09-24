@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8">
+<title>カテゴリ編集</title>
+<div style="max-width:560px;margin:24px auto;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif">
+  {% include 'orders/_admin_bar.html' with page_title='カテゴリ編集' page_subtitle='' %}
+  <form method="post" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px">
+    {% csrf_token %}
+    <div style="margin-bottom:12px">
+      <label style="font-size:12px;color:#6b7280">名前</label>
+      {{ form.name }}
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <a href="{% url 'orders:category_list' %}" class="btn">戻る</a>
+      <button class="btn" type="submit" style="background:#4f46e5;border-color:#4f46e5;color:#fff">保存</button>
+    </div>
+  {# footer handled by include _admin_bar.html where relevant #}
+  </form>
+</div>

@@ -1,0 +1,190 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}{% if item %}商品を編集 - 管理画面{% else %}新規商品 - 管理画面{% endif %}{% endblock %}
+{% block page_title %}{% if item %}商品を編集{% else %}新規商品追加{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.photo-upload {
+    margin-top: var(--md-spacing-3);
+}
+
+.photo-preview {
+    margin-bottom: var(--md-spacing-4);
+    text-align: center;
+}
+
+.photo-preview img {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid var(--md-outline-variant);
+}
+
+.upload-area {
+    border: 2px dashed var(--md-outline-variant);
+    border-radius: 12px;
+    padding: var(--md-spacing-6);
+    text-align: center;
+    background: var(--md-surface-container-low);
+    transition: all 0.2s ease;
+}
+
+.upload-area:hover {
+    border-color: var(--md-primary);
+    background: var(--md-primary-container);
+}
+
+.upload-help {
+    margin-top: var(--md-spacing-4);
+    font: var(--md-body-small);
+    color: var(--md-on-surface-variant);
+}
+
+.upload-help p {
+    margin: var(--md-spacing-1) 0;
+}
+
+.status-display {
+    display: flex;
+    align-items: center;
+    gap: var(--md-spacing-3);
+    margin-top: var(--md-spacing-2);
+}
+
+.form-actions {
+    display: flex;
+    gap: var(--md-spacing-3);
+    justify-content: flex-end;
+    margin-top: var(--md-spacing-6);
+    padding-top: var(--md-spacing-6);
+    border-top: 1px solid var(--md-outline-variant);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-{% if item %}edit{% else %}plus{% endif %}"></i>
+            {% if item %}{{ item.name }} を編集{% else %}新しい商品を追加{% endif %}
+        </h2>
+        <div style="font: var(--md-body-medium); color: var(--md-on-surface-variant);">
+            {% if item %}商品情報を編集して更新してください{% else %}新しい商品の情報を入力してください{% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="form-field" style="margin-bottom: var(--md-spacing-6);">
+                <label for="{{ form.category.id_for_label }}">カテゴリ</label>
+                {{ form.category }}
+                <div class="form-help">
+                    商品が属するカテゴリを選択してください
+                </div>
+            </div>
+
+            <div class="form-field" style="margin-bottom: var(--md-spacing-6);">
+                <label for="{{ form.name.id_for_label }}">商品名</label>
+                {{ form.name }}
+                <div class="form-help">
+                    お客様に表示される商品名を入力してください
+                </div>
+            </div>
+
+            <div class="form-field" style="margin-bottom: var(--md-spacing-6);">
+                <label for="{{ form.price.id_for_label }}">価格（円・税込）</label>
+                {{ form.price }}
+                <div class="form-help">
+                    税込価格を入力してください
+                </div>
+            </div>
+
+            <div class="form-field" style="margin-bottom: var(--md-spacing-6);">
+                <label for="{{ form.photo.id_for_label }}">商品写真</label>
+                <div class="photo-upload">
+                    {% if form.instance.photo %}
+                        <div class="photo-preview" id="current-preview">
+                            <img src="{{ form.instance.photo.url }}" alt="{{ form.instance.name }}" id="current-photo">
+                        </div>
+                    {% endif %}
+                    <div class="upload-area">
+                        {{ form.photo }}
+                        <div class="photo-preview" id="new-preview" style="display:none; margin-top: var(--md-spacing-4);">
+                            <img id="preview-image" alt="プレビュー">
+                        </div>
+                        <div class="upload-help">
+                            <p><strong>推奨仕様:</strong> 幅800px以上、アスペクト比4:3</p>
+                            <p><strong>対応形式:</strong> JPG, PNG（最大5MB）</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-field" style="margin-bottom: var(--md-spacing-6);">
+                <label for="{{ form.is_active.id_for_label }}">販売状態</label>
+                <div class="status-display">
+                    {{ form.is_active }}
+                    <span class="badge {% if form.instance.is_active %}success{% else %}warning{% endif %}">
+                        {% if form.instance.is_active %}
+                            <i class="fas fa-check-circle"></i>
+                            販売中
+                        {% else %}
+                            <i class="fas fa-pause-circle"></i>
+                            停止中
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="form-help">
+                    チェックを外すとお客様には表示されません
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{% url 'orders:item_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i>
+                    戻る
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {% if item %}更新{% else %}追加{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.querySelector('input[type="file"]');
+    const newPreview = document.getElementById('new-preview');
+    const previewImage = document.getElementById('preview-image');
+    const currentPreview = document.getElementById('current-preview');
+    
+    if (fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    newPreview.style.display = 'block';
+                    if (currentPreview) {
+                        currentPreview.style.display = 'none';
+                    }
+                };
+                reader.readAsDataURL(this.files[0]);
+            } else {
+                newPreview.style.display = 'none';
+                if (currentPreview) {
+                    currentPreview.style.display = 'block';
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>削除確認</title>
+<h1>削除しますか？</h1>
+<p>{{ task.title }}</p>
+<form method="post">{% csrf_token %}<button>削除</button></form>
+<p><a href="{% url 'tasks:list' %}">キャンセル</a></p>

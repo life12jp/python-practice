@@ -1,0 +1,169 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}メニュー管理 - 管理画面{% endblock %}
+{% block page_title %}メニュー管理{% endblock %}
+
+{% block content %}
+<!-- Action Bar -->
+<div class="flex justify-between items-center mb-4">
+    <div class="flex gap-4">
+        <a href="{% url 'orders:category_list' %}" class="btn btn-secondary">
+            <i class="fas fa-tags"></i>
+            カテゴリ管理
+        </a>
+    </div>
+    <a href="{% url 'orders:item_add' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i>
+        新規商品追加
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="content-card mb-4">
+    <div class="card-body">
+        <form class="flex gap-4 items-center" method="get">
+            <div class="flex-1">
+                <input type="text" name="q" value="{{ q }}" placeholder="商品名/カテゴリ名で検索" 
+                       class="form-control" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.375rem;">
+            </div>
+            <div>
+                <select name="category" style="padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.375rem;">
+                    <option value="">すべてのカテゴリ</option>
+                    {% for c in categories %}
+                        <option value="{{ c.id }}" {% if c.id|stringformat:"s" == cat %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" name="active" value="1" {% if only_active %}checked{% endif %}> 
+                    有効のみ
+                </label>
+            </div>
+            <button class="btn btn-secondary" type="submit">
+                <i class="fas fa-search"></i>
+                検索
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Items Table -->
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">商品一覧</h3>
+        <div class="text-sm text-gray-500">
+            {{ page_obj.paginator.count }}件中 {{ page_obj.start_index }}-{{ page_obj.end_index }}件
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>画像</th>
+                        <th>商品名</th>
+                        <th>カテゴリ</th>
+                        <th>価格</th>
+                        <th>ステータス</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for it in page_obj.object_list %}
+                    <tr>
+                        <td>
+                            <div style="width: 60px; height: 60px; border-radius: 0.5rem; overflow: hidden; background: #f7fafc;">
+                                {% if it.photo %}
+                                    <img src="{{ it.photo.url }}" alt="{{ it.name }}" 
+                                         style="width: 100%; height: 100%; object-fit: cover;">
+                                {% else %}
+                                    <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #a0aec0;">
+                                        <i class="fas fa-image"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: #2d3748;">{{ it.name }}</div>
+                        </td>
+                        <td>
+                            <span class="badge info">{{ it.category.name }}</span>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: #2d3748;">¥{{ it.price }}</div>
+                        </td>
+                        <td>
+                            {% if it.is_active %}
+                                <span class="badge success">有効</span>
+                            {% else %}
+                                <span class="badge danger">無効</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: var(--md-spacing-2);">
+                                <a href="{% url 'orders:item_edit' it.id %}" 
+                                   class="btn btn-tonal" 
+                                   style="font: var(--md-label-medium); padding: var(--md-spacing-2) var(--md-spacing-3); min-width: auto;">
+                                    <i class="fas fa-edit" style="margin-right: var(--md-spacing-1);"></i>
+                                    編集
+                                </a>
+                                <form method="post" action="{% url 'orders:item_delete' it.id %}" 
+                                      onsubmit="return confirm('この商品を削除してもよろしいですか？')" 
+                                      style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" 
+                                            class="btn"
+                                            style="background: var(--md-error-container); color: var(--md-error); border: 1px solid var(--md-error); font: var(--md-label-medium); padding: var(--md-spacing-2) var(--md-spacing-3); min-width: auto;">
+                                        <i class="fas fa-trash" style="margin-right: var(--md-spacing-1);"></i>
+                                        削除
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center" style="padding: 3rem; color: #718096;">
+                            <i class="fas fa-box-open" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                            <div>該当する商品がありません。</div>
+                            <a href="{% url 'orders:item_add' %}" class="btn btn-primary mt-4">
+                                <i class="fas fa-plus"></i>
+                                最初の商品を追加
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<div class="flex justify-center mt-4">
+    <div class="flex gap-2">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&category={{ cat }}&active={% if only_active %}1{% endif %}" 
+               class="btn btn-secondary">
+                <i class="fas fa-chevron-left"></i>
+                前へ
+            </a>
+        {% endif %}
+        
+        <span class="btn" style="background: #e2e8f0; color: #4a5568;">
+            {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+        </span>
+        
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&category={{ cat }}&active={% if only_active %}1{% endif %}" 
+               class="btn btn-secondary">
+                次へ
+                <i class="fas fa-chevron-right"></i>
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

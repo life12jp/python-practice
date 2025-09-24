@@ -1,0 +1,17 @@
+<style>
+.admin-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:8px 12px;width:100%;box-sizing:border-box;background:transparent}
+.admin-bar > div:first-child{display:flex;flex-direction:column}
+.admin-bar .title{font-size:20px;font-weight:700;margin:0}
+.admin-bar .desc{font-size:13px;color:#6b7280}
+.admin-bar .dash-link{padding:8px 12px;border-radius:10px;background:#fff;border:1px solid #e6eefc;color:#1e3a8a;text-decoration:none;box-shadow:0 4px 10px rgba(30,58,138,0.04)}
+@media(max-width:520px){.admin-bar{padding-left:8px;padding-right:8px}}
+</style>
+<div class="admin-bar">
+  <div>
+    <div class="title">{{ page_title }}</div>
+    {% if page_subtitle %}<div class="desc">{{ page_subtitle }}</div>{% endif %}
+  </div>
+  <div>
+    <a class="dash-link" href="{% url 'orders:dashboard' %}">← ダッシュボードへ戻る</a>
+  </div>
+</div>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ログイン</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; padding: 32px; }
+    .card { max-width: 360px; margin: 40px auto; padding: 24px; border: 1px solid #ddd; border-radius: 12px; }
+    h1 { margin: 0 0 16px; font-size: 20px; }
+    form > * { display: block; width: 100%; margin: 8px 0; }
+    input[type="text"], input[type="password"] { padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+    button { padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; }
+    .primary { background: #2563eb; color: white; }
+    .errorlist { color: #b91c1c; list-style: none; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ログイン</h1>
+
+    {% if form.errors %}
+      <ul class="errorlist">
+        {% for field, errs in form.errors.items %}
+          {% for e in errs %}<li>{{ e }}</li>{% endfor %}
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      <label>ユーザー名</label>
+      <input type="text" name="username" autofocus required />
+
+      <label>パスワード</label>
+      <input type="password" name="password" required />
+
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      <button class="primary" type="submit">ログイン</button>
+    </form>
+  </div>
+</body>
+</html>

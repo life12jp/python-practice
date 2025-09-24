@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>Dashboard</title>
+  <style>
+    body { font-family: system-ui, Segoe UI, Roboto, sans-serif; padding: 24px; }
+    a.button { display:inline-block; padding:8px 12px; border:1px solid #ddd; border-radius:8px; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <h1>Dashboard</h1>
+  <p>ここはログイン後に表示される仮ページです。</p>
+  <p>ログイン中: <strong>{{ request.user.username }}</strong></p>
+<form method="post" action="{% url 'logout' %}?next=/accounts/login/">
+  {% csrf_token %}
+  <button type="submit" class="button">ログアウト</button>
+</form>
+</body>
+</html>
